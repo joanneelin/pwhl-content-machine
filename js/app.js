@@ -1051,7 +1051,9 @@
   // Live captions: on the local server (node server.mjs) or a deployed API, Regenerate asks
   // Gemini for a fresh draft. Anywhere the API isn't there (GitHub Pages, file://, no key,
   // quota used up), it falls back to cycling the pre-written versions, so nothing breaks.
-  const CAPTION_API = location.protocol === 'file:' ? '' : (window.CM_CAPTION_API || 'api/caption');
+  // GitHub Pages can't run the API, so don't ask there unless a deployed URL is set.
+  const CAPTION_API = window.CM_CAPTION_API ||
+    (location.protocol === 'file:' || /\.github\.io$/.test(location.hostname) ? '' : 'api/caption');
   let apiOff = !CAPTION_API;
 
   async function liveDraft(m, p, avoid) {
