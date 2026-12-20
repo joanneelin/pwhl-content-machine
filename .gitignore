@@ -4,3 +4,4 @@ tools/__pycache__/
 node_modules/
 qa/node_modules/
 qa/shots/
+.env

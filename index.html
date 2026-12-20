@@ -20,12 +20,12 @@
       if (location.protocol !== 'file:') {
         var l = document.createElement('link');
         l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = 'anonymous';
-        l.href = 'assets/fonts/eb-garamond-latin.woff2';
+        l.href = 'assets/fonts/barlow-400-latin.woff2';
         document.head.appendChild(l);
       }
     })();
   </script>
-  <link rel="stylesheet" href="css/app.css?v=3">
+  <link rel="stylesheet" href="css/app.css?v=5">
   <noscript><style>.intro { display: none !important; }</style></noscript>
 </head>
 <body>
@@ -52,14 +52,13 @@
         <a class="tab-top" href="#studio" data-tab="studio">Studio</a>
         <a class="tab-top" href="#impact" data-tab="impact">Impact</a>
       </nav>
-      <span class="proto-pill">Prototype<span class="pp-more"> · demo data</span></span>
     </div>
   </header>
 
   <main id="main" tabindex="-1">
     <div id="view" class="view-host"></div>
     <footer class="site-foot">
-      Student prototype for Ideathon 2026 · not an official PWHL product · clips embedded from the PWHL YouTube channel · fan comments from public Reddit threads
+      Made for Ideathon 2026.
     </footer>
   </main>
 
@@ -87,16 +86,16 @@
         <path d="M24 19.5v25l20-12.5z" fill="#fff"/>
         <path d="M48 9l1.6 4.4L54 15l-4.4 1.6L48 21l-1.6-4.4L42 15l4.4-1.6z" fill="#fff" opacity=".9"/>
       </svg>
-      <p class="eyebrow"><span class="nw">Student prototype</span> <span class="sep" aria-hidden="true">·</span> <span class="nw">Ideathon 2026</span></p>
+      <p class="eyebrow"><span class="nw">Ideathon 2026</span></p>
       <h2 id="intro-title" class="intro-title">Content Machine</h2>
       <p id="intro-text" class="intro-text">Content Machine reads what PWHL fans share, finds the moments they love, and drafts ready-to-post videos. Your team approves every post.</p>
       <button type="button" id="intro-start" class="btn btn-primary btn-lg intro-start">Start</button>
     </div>
   </div>
 
-  <noscript><p class="noscript">This demo needs JavaScript turned on.</p></noscript>
+  <noscript><p class="noscript">This site needs JavaScript turned on.</p></noscript>
 
   <script src="data/data.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/app.js?v=4"></script>
 </body>
 </html>

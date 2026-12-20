@@ -1,22 +1,70 @@
 /* Content Machine demo — student prototype for Ideathon 2026.
    Tokens match the team deck. Dark-only by design (the deck is dark). */
 
-/* EB Garamond (SIL Open Font License, see assets/fonts/OFL.txt), self-hosted so a
-   slow or filtered network can't block the first paint. Latin subset, variable weight. */
+/* Barlow + Barlow Condensed (SIL Open Font License, see assets/fonts/OFL.txt), self-hosted so a
+   slow or filtered network can't block the first paint. Latin subset, static weights. */
 @font-face {
-  font-family: "EB Garamond";
+  font-family: "Barlow";
   font-style: normal;
-  font-weight: 400 800;
+  font-weight: 400;
   font-display: swap;
-  src: url("../assets/fonts/eb-garamond-latin.woff2") format("woff2");
+  src: url("../assets/fonts/barlow-400-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: "EB Garamond";
+  font-family: "Barlow";
   font-style: italic;
-  font-weight: 400 600;
+  font-weight: 400;
   font-display: swap;
-  src: url("../assets/fonts/eb-garamond-italic-latin.woff2") format("woff2");
+  src: url("../assets/fonts/barlow-400-italic-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../assets/fonts/barlow-500-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../assets/fonts/barlow-600-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fonts/barlow-700-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../assets/fonts/barlow-condensed-600-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fonts/barlow-condensed-700-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("../assets/fonts/barlow-condensed-800-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -46,7 +94,8 @@
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px;
   --s6: 24px; --s7: 32px; --s8: 40px; --s9: 56px;
 
-  --serif: "EB Garamond", Garamond, "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --serif: "Barlow", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; /* body text (name kept so existing rules still work) */
+  --display: "Barlow Condensed", "Barlow", "Arial Narrow", sans-serif; /* headlines and big numbers */
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
   --topbar-h: 60px;
@@ -1470,3 +1519,23 @@ main:focus { outline: none; }
 /* Small thumbnails: image only */
 .clip-row .thumb .dur, .pick .thumb .dur { display: none; }
 .gen-btn-wrap .btn { min-width: 232px; }
+
+/* ---------- Display type (Barlow Condensed) ---------- */
+.brand-name, .eyebrow, .h1, .h2, .mcard-title, .rank, .buzz-num,
+.kpi-num, .pick .pk-title, .intro-title {
+  font-family: var(--display);
+}
+.brand-name, .h1, .h2, .mcard-title, .pick .pk-title, .intro-title {
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+.h1, .intro-title { font-size: clamp(38px, 10vw, 54px); line-height: .98; }
+.h2 { font-size: 25px; }
+.mcard-title { font-size: 24px; line-height: 1.05; }
+.rank { font-size: 40px; }
+.buzz-num { font-size: 26px; }
+.kpi-num { font-size: 46px; letter-spacing: 0; }
+
+/* ---------- Live captions (Gemini) ---------- */
+#draft-ver.is-live { color: var(--ice); font-weight: 600; }
+#regen-btn[aria-busy="true"] { opacity: .8; cursor: progress; }

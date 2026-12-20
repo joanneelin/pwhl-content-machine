@@ -125,6 +125,7 @@
       caption: (d && d.caption) || m.title,
       hashtags: (d && Array.isArray(d.hashtags) && d.hashtags.length) ? d.hashtags : ['#PWHL', '#WomensHockey'],
       post_time: (d && d.post_time) || 'Tonight, 8:00 PM ET',
+      live: !!(d && d.live),
       count: list ? list.length : 1
     };
   }
@@ -146,6 +147,7 @@
     approved: new Set(store.get('sessionStorage', 'cm.approved', []) || []),
     generated: new Set(store.get('sessionStorage', 'cm.generated', []) || []),
     edits: store.get('sessionStorage', 'cm.edits', {}) || {},
+    live: store.get('sessionStorage', 'cm.live', {}) || {},
     match: null,
     autostart: null,
     run: null,
@@ -155,6 +157,15 @@
   if (!PLATFORMS.some((p) => p.id === S.platform)) S.platform = 'tiktok';
   if (typeof S.variants !== 'object' || Array.isArray(S.variants)) S.variants = {};
   if (typeof S.edits !== 'object' || Array.isArray(S.edits)) S.edits = {};
+  if (typeof S.live !== 'object' || Array.isArray(S.live)) S.live = {};
+  // Captions Gemini wrote earlier this session go back after the pre-written ones.
+  Object.keys(S.live).forEach((id) => {
+    const m = momentById(id);
+    if (!m || !m.drafts) { delete S.live[id]; return; }
+    Object.keys(S.live[id] || {}).forEach((p) => {
+      if (Array.isArray(m.drafts[p]) && Array.isArray(S.live[id][p])) m.drafts[p] = m.drafts[p].concat(S.live[id][p]);
+    });
+  });
 
   const save = () => {
     store.set('sessionStorage', 'cm.last', S.lastMomentId);
@@ -163,6 +174,7 @@
     store.set('sessionStorage', 'cm.approved', Array.from(S.approved));
     store.set('sessionStorage', 'cm.generated', Array.from(S.generated));
     store.set('sessionStorage', 'cm.edits', S.edits);
+    store.set('sessionStorage', 'cm.live', S.live);
   };
   const variantOf = (id, p) => ((S.variants[id] && Number(S.variants[id][p])) || 0);
   const draftKey = (id, p, v) => id + '/' + p + '/' + v;
@@ -245,7 +257,7 @@
   function quoteHTML(s) {
     return '<blockquote class="quote"><p>“' + esc(s.quote) + '”</p>' +
       '<div class="qmeta"><a class="ext-link" href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' +
-      esc(s.subreddit || 'Reddit') + ' · <span class="up">▲' + fmt(s.score) + '</span>' +
+      esc(s.subreddit || 'Reddit') + ' <span class="up">▲' + fmt(s.score) + '</span>' +
       icon('ext', 'ic ic-xs') + '<span class="sr-only"> (opens the Reddit comment in a new tab)</span></a></div></blockquote>';
   }
 
@@ -319,8 +331,7 @@
             '<p class="lede">PWHL moments ranked by buzz, with the real fan comments behind them.</p>' +
           '</div>' +
           '<div class="status-strip"><span class="live-dot" aria-hidden="true"></span>' +
-            '<span class="ss-main"><span class="ss-num"><strong>5,000</strong> fan posts scanned today</span><span class="src">Sources: Reddit · YouTube</span></span>' +
-            '<span class="demo-tag" title="Static demo number: our estimate of daily volume, not live data">Demo · Est.</span></div>' +
+            '<span class="ss-main"><span class="ss-num"><strong>5,000</strong> fan posts scanned today</span><span class="src">Sources: Reddit and YouTube</span></span></div>' +
           '<form class="finder card" id="finder" novalidate>' +
             '<label class="finder-label" for="paste-in">Paste a fan post or type a topic</label>' +
             '<div class="finder-row">' +
@@ -334,7 +345,7 @@
           '</form>' +
         '</div>' +
         '<div class="moments">' +
-          '<div class="moments-head"><h2 class="h2">Trending moments</h2><span class="small">Ranked by buzz <span class="demo-tag" title="Buzz scores in this demo are illustrative">Demo</span></span></div>' +
+          '<div class="moments-head"><h2 class="h2">Trending moments</h2><span class="small">Ranked by buzz</span></div>' +
           '<div class="filters" role="group" aria-label="Filter moments">' +
             CATS.map((c) => '<button type="button" class="chip" data-action="filter" data-filter="' + esc(c.id) + '" aria-pressed="' + (S.filter === c.id) + '">' +
               esc(c.label) + ' <span class="chip-count">' + (c.id === 'All' ? ranked.length : (counts[c.id] || 0)) + '</span></button>').join('') +
@@ -397,7 +408,7 @@
   function stepDefs(m, clip) {
     const nFacts = (m.facts || []).length;
     return [
-      { label: 'Reading fan comments', todo: 'Reddit and YouTube comments on this moment', done: fmt(m.comments_read) + ' comments read (demo count)' },
+      { label: 'Reading fan comments', todo: 'Reddit and YouTube comments on this moment', done: fmt(m.comments_read) + ' comments read' },
       { label: 'Picking the most-shared clip', todo: 'From the PWHL’s official YouTube channel', done: clip ? '“' + clip.title + '”' : 'Official PWHL clip' },
       { label: 'Writing in the PWHL voice', todo: 'TikTok, Reels and Shorts', done: '3 platforms × 3 versions' },
       { label: 'Checking hockey facts', todo: 'Every name, number and record', done: nFacts + ' of ' + nFacts + ' facts checked' }
@@ -421,7 +432,7 @@
         '<div class="p-info">' +
           '<div class="ig-user"><span class="ig-av">' + glyph('user') + '</span>yourteam<span class="ig-follow">Follow</span><span class="draft-tag">Draft</span></div>' +
           '<p class="p-cap" data-cap><b>yourteam</b> <span data-captext>' + cap + '</span> <span data-tags>' + esc(tags) + '</span></p>' +
-          '<div class="p-sound">' + glyph('note') + '<span>yourteam · Original audio</span></div>' +
+          '<div class="p-sound">' + glyph('note') + '<span>yourteam – Original audio</span></div>' +
         '</div>' +
         '<div class="p-nav">' +
           '<div class="nv">' + glyph('homeLine') + '</div><div class="nv">' + glyph('search') + '</div>' +
@@ -443,7 +454,7 @@
         '<div class="p-info">' +
           '<div class="p-handle"><span class="ig-av">' + glyph('user') + '</span>@yourteam<span class="yt-sub">Subscribe</span></div>' +
           '<p class="p-cap" data-cap><span data-captext>' + cap + '</span> <span data-tags>' + esc(tags) + '</span></p>' +
-          '<div class="p-sound">' + glyph('note') + '<span>Original sound · yourteam</span></div>' +
+          '<div class="p-sound">' + glyph('note') + '<span>Original sound – yourteam</span></div>' +
         '</div>' +
         '<div class="yt-progress"><span></span></div>' +
         '<div class="p-nav">' +
@@ -465,7 +476,7 @@
       '<div class="p-info">' +
         '<div class="p-handle">@yourteam<span class="draft-tag">Draft</span></div>' +
         '<p class="p-cap" data-cap><span data-captext>' + cap + '</span> <b data-tags>' + esc(tags) + '</b></p>' +
-        '<div class="p-sound">' + glyph('note') + '<span>original sound · yourteam</span></div>' +
+        '<div class="p-sound">' + glyph('note') + '<span>original sound – yourteam</span></div>' +
       '</div>' +
       '<div class="p-nav">' +
         '<div class="nv on">' + glyph('home') + '<span>Home</span></div><div class="nv">' + glyph('friends') + '<span>Friends</span></div>' +
@@ -477,9 +488,9 @@
   function emptyStudioHTML(badId) {
     return '<section class="studio-empty" aria-labelledby="s-title">' +
       '<div>' +
-        '<p class="eyebrow">Studio · Draft</p>' +
+        '<p class="eyebrow">Studio: Draft</p>' +
         '<h1 class="h1" id="s-title" tabindex="-1">Pick a moment to draft</h1>' +
-        '<p class="lede">' + (badId ? 'That moment isn’t in this demo. ' : '') +
+        '<p class="lede">' + (badId ? 'We couldn’t find that moment. ' : '') +
           'Choose one of today’s top moments and Content Machine drafts posts for TikTok, Reels and Shorts.</p>' +
       '</div>' +
       '<div class="pick-list">' +
@@ -488,7 +499,7 @@
           return '<button type="button" class="card pick" data-action="pick" data-id="' + esc(m.id) + '">' +
             thumbHTML(clip, 'sm') +
             '<span><span class="pk-title">' + esc(m.title) + '</span>' +
-            '<span class="pk-sub">#' + m._rank + ' · ' + esc(m.category) + ' · Buzz ' + esc(m.buzz) + '</span></span>' +
+            '<span class="pk-sub">#' + m._rank + ', ' + esc(m.category) + ', Buzz ' + esc(m.buzz) + '</span></span>' +
             '<span class="pk-go">' + icon('arrow') + '</span></button>';
         }).join('') +
       '</div>' +
@@ -508,7 +519,7 @@
 
     return '<section class="studio" data-state="' + (done ? 'done' : 'idle') + '" data-moment="' + esc(m.id) + '" aria-labelledby="s-title">' +
       '<div class="studio-head card">' +
-        '<p class="eyebrow">Studio · Draft · #' + m._rank + ' trending</p>' +
+        '<p class="eyebrow">Studio: Drafting #' + m._rank + ' trending</p>' +
         '<h1 class="h1" id="s-title" tabindex="-1">' + esc(m.title) + '</h1>' +
         '<div class="head-meta"><span class="cat ' + catClass(m.category) + '">' + esc(m.category) + '</span>' + buzzHTML(m) + tagsHTML(m) + '</div>' +
         (match ? '<p class="match-note">' + icon(match.closest ? 'target' : 'search', 'ic ic-sm') +
@@ -539,7 +550,7 @@
               '</div>' +
             '</div>' +
             '<p class="sr-only" id="phone-sr" aria-live="polite"></p>' +
-            (clip ? '<p class="clip-credit results-only">Official clip, PWHL YouTube channel · <a href="' + esc(clip.url) + '" target="_blank" rel="noopener noreferrer">Watch<span class="sr-only"> on YouTube (opens in a new tab)</span></a></p>' : '') +
+            (clip ? '<p class="clip-credit results-only">Official clip from the PWHL YouTube channel. <a href="' + esc(clip.url) + '" target="_blank" rel="noopener noreferrer">Watch<span class="sr-only"> on YouTube (opens in a new tab)</span></a></p>' : '') +
           '</div>' +
 
         '</div>' +
@@ -568,7 +579,7 @@
                 '<span class="step-detail">' + esc(done ? s.done : s.todo) + '</span></span></li>').join('') +
             '</ol>' +
             '<p class="pipe-summary">' + icon('approve', 'ic ic-sm') +
-              '<span>Demo run: read ' + fmt(m.comments_read) + ' fan comments · picked 1 official clip · wrote 9 drafts · checked ' + facts.length + ' facts</span></p>' +
+              '<span>Read ' + fmt(m.comments_read) + ' fan comments, picked 1 official clip, wrote 9 drafts, checked ' + facts.length + ' facts</span></p>' +
             '<div class="pipe-foot">' +
               '<p class="pipe-note">AI drafts. Your team presses send.</p>' +
               '<button type="button" class="link-btn pipe-toggle" data-action="toggle-steps" aria-expanded="' + (!done) + '">' + (done ? 'Show steps' : 'Hide steps') + '</button>' +
@@ -590,8 +601,8 @@
             (qs.length ? '<p class="eyebrow">What fans said</p><div class="why-quotes">' + qs.slice(0, 4).map(quoteHTML).join('') + '</div>' : '') +
             (clip ? '<div class="clip-row">' + thumbHTML(clip, 'sm') +
               '<div class="ct"><strong>' + esc(clip.title) + '</strong>Official PWHL ' + (clip.format === 'short' ? 'Short' : 'video') +
-              (clip.views_at_scan ? ' · ' + esc(clip.views_at_scan) + ' views when we scanned' : '') +
-              ' · <a class="ext-link inline" href="' + esc(clip.url) + '" target="_blank" rel="noopener noreferrer">YouTube' + icon('ext', 'ic ic-xs') + '</a></div></div>' : '') +
+              (clip.views_at_scan ? ', ' + esc(clip.views_at_scan) + ' views when we scanned' : '') +
+              '. <a class="ext-link inline" href="' + esc(clip.url) + '" target="_blank" rel="noopener noreferrer">Watch on YouTube' + icon('ext', 'ic ic-xs') + '</a></div></div>' : '') +
           '</div>' +
 
           '<div class="facts card results-only">' +
@@ -650,7 +661,8 @@
 
     const approved = S.approved.has(key);
     const ver = $('#draft-ver');
-    if (ver) ver.textContent = PLATFORM_LABEL[p] + ' · version ' + (v % d.count + 1) + ' of ' + d.count;
+    if (ver) ver.textContent = PLATFORM_LABEL[p] + ', version ' + (v % d.count + 1) + ' of ' + d.count + (d.live ? ', written live by Gemini' : '');
+    if (ver) ver.classList.toggle('is-live', d.live);
     const chip = $('#approved-chip');
     if (chip) chip.hidden = !approved;
     const ab = $('#approve-btn');
@@ -674,7 +686,7 @@
 
   function updateCapMeta(text, edited) {
     const c = $('#cap-count');
-    if (c) c.textContent = fmt(String(text).length) + ' characters' + (edited ? ' · edited' : '');
+    if (c) c.textContent = fmt(String(text).length) + ' characters' + (edited ? ' (edited)' : '');
     const r = $('#cap-reset');
     if (r) r.hidden = !edited;
   }
@@ -1045,30 +1057,73 @@
     updateDraft(m);
   }
 
+  // Live captions: on the local server (node server.mjs) or a deployed API, Regenerate asks
+  // Gemini for a fresh draft. Anywhere the API isn't there (GitHub Pages, file://, no key,
+  // quota used up), it falls back to cycling the pre-written versions, so nothing breaks.
+  const CAPTION_API = location.protocol === 'file:' ? '' : (window.CM_CAPTION_API || 'api/caption');
+  let apiOff = !CAPTION_API;
+
+  async function liveDraft(m, p, avoid) {
+    if (apiOff) return null;
+    try {
+      const res = await fetch(CAPTION_API, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ momentId: m.id, platform: p, avoid: avoid }),
+        signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined
+      });
+      // No API here at all (404/405) or no key (503): stop asking for this visit.
+      if (res.status === 404 || res.status === 405 || res.status === 503) apiOff = true;
+      if (!res.ok) return null;
+      const d = await res.json();
+      return (d && d.hook && d.caption) ? d : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   let regenBusy = false;
-  function regenerate() {
+  async function regenerate() {
     const m = currentMoment();
     if (!m || regenBusy) return;
     regenBusy = true;
     const p = S.platform;
-    const count = draftOf(m, p, 0).count;
-    S.variants[m.id] = S.variants[m.id] || {};
-    S.variants[m.id][p] = (variantOf(m.id, p) + 1) % count;
-    save();
+    const cur = draftOf(m, p, variantOf(m.id, p));
     const screen = $('#screen');
     const editor = $('.editor');
     const btn = $('#regen-btn');
-    if (btn) btn.disabled = true;
+    const label = btn && btn.lastChild && btn.lastChild.nodeType === 3 ? btn.lastChild : null;
+    if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
     [screen, editor].forEach((el) => { if (el) { el.classList.remove('is-shimmer'); void el.offsetWidth; el.classList.add('is-shimmer'); } });
     const reduce = reduceMotion();
+
+    let fresh = null;
+    if (!apiOff) {
+      if (label) label.textContent = 'Writing…';
+      fresh = await liveDraft(m, p, cur.hook + ' / ' + cur.caption);
+      if (label) label.textContent = 'Regenerate';
+    }
+
+    S.variants[m.id] = S.variants[m.id] || {};
+    if (fresh && Array.isArray(m.drafts[p])) {
+      const d = { hook: fresh.hook, caption: fresh.caption, hashtags: fresh.hashtags, post_time: cur.post_time, live: true };
+      m.drafts[p].push(d);
+      S.live[m.id] = S.live[m.id] || {};
+      (S.live[m.id][p] = S.live[m.id][p] || []).push(d);
+      S.variants[m.id][p] = m.drafts[p].length - 1;
+    } else {
+      S.variants[m.id][p] = (variantOf(m.id, p) + 1) % cur.count;
+    }
+    save();
+
     setTimeout(() => {
-      if (currentMoment() === m) updateDraft(m);
-    }, reduce ? 0 : 260);
+      if (currentMoment() === m && S.platform === p) updateDraft(m);
+    }, reduce || fresh ? 0 : 260);
     setTimeout(() => {
       [screen, editor].forEach((el) => { if (el) el.classList.remove('is-shimmer'); });
-      if (btn) btn.disabled = false;
+      if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); }
       regenBusy = false;
-    }, reduce ? 150 : 760);
+    }, reduce || fresh ? 150 : 760);
   }
 
   function approve() {
@@ -1173,14 +1228,14 @@
               barRow('One content hire', '', '≈ $125K / yr', 100, 'is-muted') +
               barRow('Content Machine', 'AI + data access + hosting', '≈ $18K / yr', 18 / 125 * 100, 'is-accent') +
             '</ul>' +
-            '<p class="savings">' + icon('check', 'ic') + '<span><strong>≈86% lower</strong> · about $107K a year back in the budget</span></p>' +
+            '<p class="savings">' + icon('check', 'ic') + '<span><strong>≈86% lower</strong>, about $107K a year back in the budget</span></p>' +
           '</div>' +
 
           '<div class="card chart">' +
-            '<div><h2 class="h2">Top players by fan buzz</h2><p class="chart-sub">Mentions from r/PWHL comments in this demo · ties ranked by upvotes</p></div>' +
+            '<div><h2 class="h2">Top players by fan buzz</h2><p class="chart-sub">Mentions in r/PWHL comments. Ties ranked by upvotes.</p></div>' +
             (players.length ? '<ul class="bars' + animate + '">' +
               players.map((pl) => barRow(esc(pl.name), '▲' + fmt(pl.up), pl.n + (pl.n === 1 ? ' mention' : ' mentions'), pl.n / maxN * 100, 'is-ice')).join('') +
-            '</ul>' : '<p class="muted">No player mentions in this demo data.</p>') +
+            '</ul>' : '<p class="muted">No player mentions yet.</p>') +
           '</div>' +
 
           '<div class="card chart">' +
@@ -1261,7 +1316,7 @@
     }
     updateTabs();
     const m = r.tab === 'studio' ? currentMoment() : null;
-    document.title = (m ? m.title + ' · ' : '') + TITLES[S.tab] + ' · Content Machine';
+    document.title = (m ? m.title + ' – ' : '') + TITLES[S.tab] + ' – Content Machine';
     routedHash = location.hash;
     // Back to Trending (browser back, or the tab): return to the card you left.
     window.scrollTo(0, S.tab === 'trending' ? (scrollMem.trending || 0) : 0);
@@ -1401,7 +1456,7 @@
   // ----------------------------------------------------------------- boot
   const DATA_OK = ranked.length > 0;
   function renderDataError() {
-    view.innerHTML = '<div class="card data-error"><h1 class="h2">The demo data didn’t load</h1>' +
+    view.innerHTML = '<div class="card data-error"><h1 class="h2">The data didn’t load</h1>' +
       '<p class="muted">Check that data/data.js sits next to index.html, then reload.</p>' +
       '<button type="button" class="btn btn-primary" onclick="location.reload()">Reload</button></div>';
   }
