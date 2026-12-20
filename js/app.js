@@ -287,29 +287,24 @@
 
   function cardHTML(m) {
     const clip = clipOf(m);
-    const qs = quotesOf(m);
-    const top = qs[0];
-    const rest = qs.slice(1);
-    const open = S.expanded.has(m.id);
-    return '<li class="mcard card" data-card="' + esc(m.id) + '">' +
-      '<div class="mcard-top">' +
-        '<div class="rank"><small aria-hidden="true">#</small><span class="sr-only">Rank </span>' + m._rank + '</div>' +
-        '<div class="mcard-main">' +
-          '<div><span class="cat ' + catClass(m.category) + '">' + esc(m.category) + '</span></div>' +
-          '<h3 class="mcard-title">' + esc(m.title) + '</h3>' +
-          buzzHTML(m) +
+    const top = quotesOf(m)[0];
+    const b = Math.max(0, Math.min(100, Number(m.buzz) || 0));
+    return '<li class="mcard" data-card="' + esc(m.id) + '">' +
+      '<button type="button" class="thumb-btn" data-action="gen" data-id="' + esc(m.id) + '" aria-label="Generate drafts from this clip: ' + esc(m.title) + '">' +
+        thumbHTML(clip, 'sm') + '</button>' +
+      '<div class="mcard-main">' +
+        '<div class="mcard-meta">' +
+          '<span class="rank"><span class="sr-only">Rank </span>#' + m._rank + '</span>' +
+          '<span class="cat ' + catClass(m.category) + '">' + esc(m.category) + '</span>' +
+          '<span class="buzz-score"><b>' + b + '</b> buzz</span>' +
         '</div>' +
-        '<button type="button" class="thumb-btn" data-action="gen" data-id="' + esc(m.id) + '" aria-label="Generate drafts from this clip: ' + esc(m.title) + '">' +
-          thumbHTML(clip, 'sm') + '</button>' +
-      '</div>' +
-      (top ? quoteHTML(top) : '') +
-      tagsHTML(m) +
-      (rest.length ? '<div class="more-quotes" id="mq-' + esc(m.id) + '"' + (open ? '' : ' hidden') + '>' +
-        '<p class="eyebrow">More from fans</p>' + rest.map(quoteHTML).join('') + '</div>' : '') +
-      '<div class="mcard-actions">' +
-        '<button type="button" class="btn btn-primary" data-action="gen" data-id="' + esc(m.id) + '">Generate drafts' + icon('arrow', 'ic ic-sm') + '</button>' +
-        (rest.length ? '<button type="button" class="btn btn-ghost expand-btn" data-action="expand" data-id="' + esc(m.id) + '" aria-expanded="' + open + '" aria-controls="mq-' + esc(m.id) + '">' +
-          '<span>' + (open ? 'Less' : qs.length + ' quotes') + '</span>' + icon('chev', 'ic ic-sm chev') + '</button>' : '') +
+        '<h3 class="mcard-title">' + esc(m.title) + '</h3>' +
+        (top ? '<p class="mcard-quote">“' + esc(top.quote) + '”</p>' : '') +
+        '<div class="mcard-foot">' +
+          (top ? '<a class="ext-link" href="' + esc(top.url) + '" target="_blank" rel="noopener noreferrer">' + esc(top.subreddit || 'Reddit') +
+            ' <span class="up">▲' + fmt(top.score) + '</span><span class="sr-only"> (opens the Reddit comment in a new tab)</span></a>' : '<span></span>') +
+          '<button type="button" class="go-btn" data-action="gen" data-id="' + esc(m.id) + '">Generate drafts' + icon('arrow', 'ic ic-sm') + '</button>' +
+        '</div>' +
       '</div>' +
     '</li>';
   }
@@ -320,35 +315,29 @@
   }
 
   function renderTrending() {
-    const counts = {};
-    ranked.forEach((m) => { counts[m.category] = (counts[m.category] || 0) + 1; });
     view.innerHTML =
       '<section class="trend-layout" aria-labelledby="t-title">' +
         '<div class="listen">' +
           '<div>' +
             '<p class="eyebrow">Listen &amp; Rank</p>' +
             '<h1 class="h1" id="t-title" tabindex="-1">What fans are sharing</h1>' +
-            '<p class="lede">PWHL moments ranked by buzz, with the real fan comments behind them.</p>' +
           '</div>' +
-          '<div class="status-strip"><span class="live-dot" aria-hidden="true"></span>' +
-            '<span class="ss-main"><span class="ss-num"><strong>5,000</strong> fan posts scanned today</span><span class="src">Sources: Reddit and YouTube</span></span></div>' +
-          '<form class="finder card" id="finder" novalidate>' +
-            '<label class="finder-label" for="paste-in">Paste a fan post or type a topic</label>' +
+          '<p class="t-meta"><span class="live-dot" aria-hidden="true"></span><span><strong>5,000</strong> fan posts scanned today from Reddit and YouTube</span></p>' +
+          '<form class="finder" id="finder" novalidate>' +
+            '<label class="sr-only" for="paste-in">Search a player or topic, or paste a fan post</label>' +
             '<div class="finder-row">' +
-              '<input id="paste-in" class="finder-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="e.g. Poulin in overtime" aria-describedby="finder-hint">' +
-              '<button type="submit" class="btn btn-primary" aria-label="Find the moment">' + icon('search', 'ic ic-sm') + '<span>Find<span class="fm-more"> the moment</span></span></button>' +
+              '<span class="finder-ic" aria-hidden="true">' + icon('search', 'ic ic-sm') + '</span>' +
+              '<input id="paste-in" class="finder-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Search a player or moment" aria-describedby="finder-hint">' +
+              '<button type="submit" class="btn btn-primary">Find</button>' +
             '</div>' +
             '<p class="hint" id="finder-hint" aria-live="polite"></p>' +
-            '<div class="try"><span class="try-label">Try</span>' +
-              TRY.map((t) => '<button type="button" class="try-chip" data-action="try" data-q="' + esc(t[1]) + '">' + esc(t[0]) + '</button>').join('') +
-            '</div>' +
           '</form>' +
         '</div>' +
         '<div class="moments">' +
-          '<div class="moments-head"><h2 class="h2">Trending moments</h2><span class="small">Ranked by buzz</span></div>' +
+          '<div class="moments-head"><h2 class="h2">Trending moments</h2></div>' +
           '<div class="filters" role="group" aria-label="Filter moments">' +
             CATS.map((c) => '<button type="button" class="chip" data-action="filter" data-filter="' + esc(c.id) + '" aria-pressed="' + (S.filter === c.id) + '">' +
-              esc(c.label) + ' <span class="chip-count">' + (c.id === 'All' ? ranked.length : (counts[c.id] || 0)) + '</span></button>').join('') +
+              esc(c.label) + '</button>').join('') +
           '</div>' +
           '<p class="sr-only" id="filter-status" aria-live="polite"></p>' +
           '<ol class="moment-list" id="moment-list">' + listHTML() + '</ol>' +
@@ -519,9 +508,11 @@
 
     return '<section class="studio" data-state="' + (done ? 'done' : 'idle') + '" data-moment="' + esc(m.id) + '" aria-labelledby="s-title">' +
       '<div class="studio-head card">' +
-        '<p class="eyebrow">Studio: Drafting #' + m._rank + ' trending</p>' +
+        '<p class="eyebrow">Studio</p>' +
         '<h1 class="h1" id="s-title" tabindex="-1">' + esc(m.title) + '</h1>' +
-        '<div class="head-meta"><span class="cat ' + catClass(m.category) + '">' + esc(m.category) + '</span>' + buzzHTML(m) + tagsHTML(m) + '</div>' +
+        '<div class="mcard-meta head-meta"><span class="rank">#' + m._rank + '</span><span class="cat ' + catClass(m.category) + '">' + esc(m.category) + '</span>' +
+          '<span class="buzz-score"><b>' + esc(m.buzz) + '</b> buzz</span></div>' +
+        ((m.players || []).length ? '<p class="head-players">' + (m.players || []).map(esc).join(', ') + '</p>' : '') +
         (match ? '<p class="match-note">' + icon(match.closest ? 'target' : 'search', 'ic ic-sm') +
           '<span>' + (match.closest
             ? 'Closest match for “' + esc(shortQ) + '”: nothing on that in today’s scan yet, so here’s the #1 moment'
@@ -1211,11 +1202,11 @@
         '</div>' +
         '<div class="kpis">' +
           '<div class="card kpi"><span class="kpi-num">280</span><span class="kpi-label">drafts / week</span>' +
-            '<span class="kpi-sub">40 a day for staff to review <span class="est">Est.</span></span></div>' +
+            '<span class="kpi-sub">40 a day for staff to review</span></div>' +
           '<div class="card kpi"><span class="kpi-num">~90</span><span class="kpi-label">hrs saved / week</span>' +
-            '<span class="kpi-sub">280 drafts × ~20 min each <span class="est">Est.</span></span></div>' +
+            '<span class="kpi-sub">280 drafts × ~20 min each</span></div>' +
           '<div class="card kpi"><span class="kpi-num">≈86%</span><span class="kpi-label">lower cost</span>' +
-            '<span class="kpi-sub">than one content hire <span class="est">Est.</span></span></div>' +
+            '<span class="kpi-sub">than one content hire</span></div>' +
           '<div class="card kpi kpi-live"><span class="kpi-num" id="kpi-approved">' + approvedN + '</span>' +
             '<span class="kpi-label">Drafts you approved this session</span>' +
             '<span class="kpi-sub">' + (approvedN ? 'Live from your clicks in Studio' : 'Approve a draft in Studio to count it') + '</span></div>' +
@@ -1223,7 +1214,7 @@
 
         '<div class="impact-grid">' +
           '<div class="card chart span-2">' +
-            '<div><h2 class="h2">Cost per year</h2><p class="chart-sub">Content Machine vs. one content hire (salary + ~25% benefits and taxes) <span class="est">Est.</span></p></div>' +
+            '<div><h2 class="h2">Cost per year</h2><p class="chart-sub">Content Machine vs. one content hire (salary + ~25% benefits and taxes)</p></div>' +
             '<ul class="bars' + animate + '">' +
               barRow('One content hire', '', '≈ $125K / yr', 100, 'is-muted') +
               barRow('Content Machine', 'AI + data access + hosting', '≈ $18K / yr', 18 / 125 * 100, 'is-accent') +
@@ -1239,13 +1230,12 @@
           '</div>' +
 
           '<div class="card chart">' +
-            '<div><h2 class="h2">Planned platform mix</h2><p class="chart-sub">How we plan to split the 280 weekly drafts <span class="est">Planned</span></p></div>' +
+            '<div><h2 class="h2">Planned platform mix</h2><p class="chart-sub">How we plan to split the 280 weekly drafts</p></div>' +
             '<ul class="bars' + animate + '">' +
               mix.map((x) => barRow(x[0], '~' + x[2] + ' / week', x[1] + '%', x[1] / 40 * 100, 'is-accent')).join('') +
             '</ul>' +
           '</div>' +
         '</div>' +
-        '<p class="footnote">Estimates for the pitch; see our deck appendix. Fan comments are real, from public Reddit threads.</p>' +
       '</section>';
   }
 
@@ -1362,12 +1352,12 @@
         return;
       }
     }
-    // Tapping a moment card (outside its buttons and links) expands its quotes.
+    // Tapping anywhere on a moment row (outside its buttons and links) opens it in Studio.
     const card = e.target.closest('.mcard');
     if (card && !e.target.closest('a, button, input, textarea')) {
       const sel = window.getSelection && window.getSelection();
       if (sel && String(sel).length) return;
-      toggleCard(card.dataset.card);
+      openStudio(card.dataset.card, true);
     }
   });
 

@@ -87,16 +87,11 @@ try {
     const cats = await page.$$eval('.mcard .cat', (els) => els.map((e) => e.textContent.trim()));
     check(vp, 'Stars filter shows only Stars', cats.length > 0 && cats.every((c) => c === 'Stars'), cats.join(', '));
 
-    // 4. Expand a card
+    // 4. Each row shows one real fan quote with its Reddit link
     const firstCard = await page.$('.mcard');
-    await firstCard.$eval('.expand-btn', (b) => b.scrollIntoView({ block: 'center' }));
-    await (await firstCard.$('.expand-btn')).click();
-    await sleep(300);
-    const expanded = await firstCard.$eval('.more-quotes', (el) => !el.hidden);
-    check(vp, 'card expands to show all fan quotes', expanded);
-    await firstCard.evaluate((el) => el.scrollIntoView({ block: 'start' }));
-    await sleep(200);
-    await shot('03-card-expanded');
+    const hasQuote = await firstCard.$eval('.mcard-quote', (el) => el.textContent.trim().length > 10);
+    const hasLink = await firstCard.$eval('.mcard-foot .ext-link', (a) => /reddit\.com/.test(a.href));
+    check(vp, 'card shows a fan quote with its Reddit link', hasQuote && hasLink);
 
     // 5. Generate drafts (double-click on purpose: must start one run only)
     const genBtn = await firstCard.$('[data-action="gen"]');
@@ -139,10 +134,12 @@ try {
     // 7. Regenerate
     const before = await page.$eval('#cap-input', (e) => e.value);
     await page.click('#regen-btn');
-    await sleep(900);
+    // A live Gemini caption takes a few seconds; the pre-written fallback is near-instant.
+    await page.waitForFunction((b) => document.querySelector('#cap-input').value !== b, { timeout: 15000 }, before).catch(() => {});
+    await sleep(300);
     const after = await page.$eval('#cap-input', (e) => e.value);
     const ver = await page.$eval('#draft-ver', (e) => e.textContent);
-    check(vp, 'regenerate swaps to the next version', before !== after && /version 2 of 3/.test(ver), ver);
+    check(vp, 'regenerate swaps to a new version', before !== after && /version 2 of 3|written live by Gemini/.test(ver), ver);
 
     // 8. Approve
     await page.click('#approve-btn');

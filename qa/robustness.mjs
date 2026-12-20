@@ -127,7 +127,7 @@ if (SUB) {
   await p.click('.pick');
   await p.waitForSelector('.studio[data-state="done"]', { timeout: 10000 });
   const hash = await p.evaluate(() => location.hash);
-  ok('deep links: #impact, bad id, junk hash, bare #studio', impact && /isn’t in this demo/.test(empty) && picks === 3 && trending && active === 'trending' && picks2 === 3 && hash === '#studio/m1',
+  ok('deep links: #impact, bad id, junk hash, bare #studio', impact && /couldn’t find that moment/.test(empty) && picks === 3 && trending && active === 'trending' && picks2 === 3 && hash === '#studio/m1',
     `picks ${picks}/${picks2}, hash ${hash}, errs ${errs.join(' | ') || 'none'}`);
   await ctx.close();
 }
